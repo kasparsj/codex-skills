@@ -10,6 +10,8 @@ license: MIT
 
 Use the latest user direction to identify the agreed next task. Preserve its scope: a review, investigation, or plan remains that task and does not authorize implementation. Invoking `$handoff` alone requests path selection. Honor explicit choices of “continue here,” “fresh subagent,” or “new chat.” A request for a fresh agent requires fresh context; choose between subagent and new chat using the criteria below.
 
+Choose the destination and carry forward the workflow for the agreed task. When the user follows a recommendation for one named workflow with `$handoff`, use that workflow unless the user changes direction. If continuing here, load and follow its instructions through the agreed stop condition. If transferring, include the workflow name, scope, and stop condition in the brief and instruct the destination to load and follow it. If the workflow is unavailable, report the blocker before using a fallback and state what actually ran.
+
 | Path | Choose when | Completion |
 | --- | --- | --- |
 | Continue here | Current context is useful and transfer would mainly add overhead. | Complete and verify the agreed task here. |
