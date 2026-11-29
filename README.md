@@ -40,6 +40,6 @@ Improve uses Python 3.10+, Git and a configured independent reviewer. Its bundle
 | Skill | Example | When to use it |
 | --- | --- | --- |
 | [`client-feedback-triage`](skills/client-feedback-triage/SKILL.md) | `$client-feedback-triage Draft issue changes from the feedback below.` | Check feedback against the codebase and existing issues, then draft a change set for review. Publishing requires authorization. |
-| [`handoff`](skills/handoff/SKILL.md) | `$handoff Implement the agreed CSV export change.` | Choose whether to continue here, delegate to a fresh native subagent with parent verification, or start a new Codex desktop chat that owns execution. Also supports review, investigation, and planning. Explicit path requests take precedence. |
+| [`handoff`](skills/handoff/SKILL.md) | `$handoff Implement the agreed CSV export change.` | Continue here, delegate with parent verification, or hand the next step to a fresh Codex chat or Paseo agent. Also supports review, investigation, and planning. |
 
-Use `$handoff New chat: review the CSV export changes.` to select a path explicitly. Subagent delegation requires native subagent support; new-chat creation requires Codex desktop chat tools. If dispatch is unavailable, the skill returns a ready-to-use brief and reports the blocker. Creating a new chat completes the handoff; the destination still needs to execute the task.
+Use `$handoff` with “Codex desktop chat” or “Paseo agent in a worktree” to choose a destination explicitly. When the choice is open, the skill can use Paseo even when Codex desktop chat tools are unavailable. A fresh handoff completes when dispatch is confirmed. If no route meets the request, the skill returns a ready-to-use brief.
