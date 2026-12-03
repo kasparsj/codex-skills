@@ -12,6 +12,8 @@ npx skills add kasparsj/codex-skills --skill '*' -a codex -g
 
 Omit `-g` for a project-only install. [Skills CLI reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-add)
 
+See the [macOS skill restore reference](docs/skill-restore.md) for the installed skill inventory and recovery sources.
+
 In a Codex chat, replace `owner/repo` with your repository and try `$next-issue owner/repo --rank`. This returns a shortlist and a recommended issue without writing to GitHub.
 
 ## Interactive GitHub skills
