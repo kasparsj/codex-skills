@@ -29,6 +29,8 @@ Start at the step you need. The write behavior below applies to the examples sho
 | [`implement-plan`](skills/implement-plan/SKILL.md) | `$implement-plan https://github.com/owner/repo/pull/43` | Implements and verifies a plan, publishes the implementation PR, and moves the linked issue into review. Add `--local` to work in the checkout. |
 | [`pr-closeout`](skills/pr-closeout/SKILL.md) | `$pr-closeout https://github.com/owner/repo/pull/43` | Checks CI, approvals, and stack dependencies. Read-only by default. Add `--merge` to merge a ready PR and reconcile its linked issue. |
 
+Before code review, run [`$pr-necessity owner/repo#43`](skills/pr-necessity/SKILL.md) to check whether the change is worth building. This optional, read-only review returns one verdict with evidence and the smallest justified next step. Possible verdicts are KEEP, REDUCE, DEFER and DROP.
+
 `next-issue --review` requires [ECC’s `issue-review` skill](https://github.com/affaan-m/ecc/blob/main/skills/issue-review/SKILL.md), installed separately.
 
 ## Improve a repository
