@@ -34,6 +34,8 @@ Use the GitHub connector or authenticated `gh`. Resolve a bare number only in an
 
 Label unverified substitutes and scope reductions explicitly. Never use them to justify DROP or REDUCE.
 
+Before choosing DEFER, run the smallest read-only check that could settle the question. Look for evidence in relevant supported clients, configuration and source before calling it missing. If the answer requires a runtime experiment outside this review, describe what to compare and which result would change the verdict.
+
 Apply the first supported decision. Missing demand evidence alone cannot establish that a change is unnecessary.
 
 | Verdict | Evidence required |

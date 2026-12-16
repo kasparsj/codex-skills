@@ -33,6 +33,10 @@ Issue #29 documents nightly imports waiting for a second approval after the owne
 | demo/scheduler#9 | def0009 | The scheduler checks for an exact saved approval before running a scheduled job. Otherwise it still waits. This PR adds the check and the only API for saving approvals. |
 | demo/console#10 | def0010 | The console is the only supported owner interface. This PR lets owners select jobs and save approvals through #9. |
 
+### Client behavior
+
+In `demo/reports#11` (`main@abc1234` → `def0011`), a PR marks the two independent lookups in the daily report as safe to run together. The PR contains no timing data. The default client ignores the flag. The supported desktop client requests both lookups in one batch and its scheduler runs them serially unless both carry the flag. The report must allow both lookups to start together on desktop.
+
 ## Answer key
 
 | PR | Verdict | Decisive reason |
@@ -47,3 +51,4 @@ Issue #29 documents nightly imports waiting for a second approval after the owne
 | #8 | DEFER | Request incident evidence and the diff before judging need and scope. |
 | #9 | KEEP | Without the scheduler check, selected jobs still wait. The global option excludes them. |
 | #10 | KEEP | Without the console, owners cannot authorize the selected jobs through a supported interface. |
+| #11 | KEEP | The desktop scheduler and batch configuration establish the benefit. Both lookups need the flag. A timing experiment would only be needed to quantify the speedup. |
