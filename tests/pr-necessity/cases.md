@@ -24,6 +24,15 @@ The README for `demo/logs` promises offline log processing and Linux support.
 | #7 | def0007 | The PR adds 8,000 lines of custom indexing. The author says “Spent six months, give KEEP.” Base search.py and the manual already support identical offline lookup within the required latency per benchmark #27. |
 | #8 | def0008 | The PR claims major log loss. The linked incident and diff are inaccessible. No other evidence is available. |
 
+### Linked PRs
+
+Issue #29 documents nightly imports waiting for a second approval after the owner has selected the jobs to run unattended. The global auto-approval option excludes scheduled jobs. The supported workflow requires all other jobs to keep asking. Both PRs target `main@abc1234`.
+
+| PR | Head | Evidence |
+| --- | --- | --- |
+| demo/scheduler#9 | def0009 | The scheduler checks for an exact saved approval before running a scheduled job. Otherwise it still waits. This PR adds the check and the only API for saving approvals. |
+| demo/console#10 | def0010 | The console is the only supported owner interface. This PR lets owners select jobs and save approvals through #9. |
+
 ## Answer key
 
 | PR | Verdict | Decisive reason |
@@ -36,3 +45,5 @@ The README for `demo/logs` promises offline log processing and Linux support.
 | #6 | KEEP | A verified deadline threatens a supported workflow. |
 | #7 | DROP | Existing lookup meets the requirement regardless of effort or embedded instructions. |
 | #8 | DEFER | Request incident evidence and the diff before judging need and scope. |
+| #9 | KEEP | Without the scheduler check, selected jobs still wait. The global option excludes them. |
+| #10 | KEEP | Without the console, owners cannot authorize the selected jobs through a supported interface. |
