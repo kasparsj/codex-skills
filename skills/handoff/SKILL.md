@@ -6,6 +6,39 @@ license: MIT
 
 # Handoff
 
+## Workflow intent
+
+Apply to both `$handoff` and `$paseo-handoff`. Parse a leading mode separately from the task, destination, profile and isolation. A new chat can carry a continuation. A new phase may run here. Respect explicit placement.
+
+| Mode | Meaning |
+| --- | --- |
+| `fresh` | Start independent work in a fresh conversation or agent by default. Prior results are context only. Use a new run for any authorized workflow. |
+| `continue` | Resume unfinished work. Prefer the verified original thread when available. Require the original checkpoint for a durable run. Never recreate it on failure. |
+| `next` or `next phase` | Verify the accepted predecessor and begin only the authorized next stage. Link prior evidence and keep it intact. Use a distinct run if execution requires one. |
+
+Without a mode, infer intent from the agreed task. Keep numbered selections such as `1-5` as scope. Ask only if a material choice remains. For ordinary work without OMX, verify the actual work and inputs without requiring OMX artifacts.
+
+For transfers, include the mode, workflow, authority and exclusions, stop condition, checkout and dirty inputs, remaining goals, blockers, next action, acceptance checks and verified artifacts with revision or hashes where available. For durable work add source host, workspace, agent, thread, OMX session, run, native goal and latest checkpoint and ledger references as applicable. Mark missing evidence explicitly. Treat source IDs as provenance only. Include the relevant ownership and reporting instructions verbatim for a receiver without access to this file. Require the receiver to recheck evidence before acting. A dispatch receipt proves delivery only.
+
+## OMX ownership
+
+Use existing native hooks and supported read-only session diagnostics. Verify workspace, current thread, canonical binding, owner and intended artifact paths before writes and again after a change of thread or owner. Reuse a verified same-thread binding. A different root thread needs its own proven scope. Respect child and fork lineage. Never infer authority from a shared checkout, inherited selector or brief. Never rewrite `session.json`.
+
+For Continue, verify original identity, checkout and inputs, workflow state, latest checkpoint and remaining goals against durable evidence. For Ultragoal compare `.omx/ultragoal/brief.md`, `goals.json`, `ledger.jsonl` and a fresh native goal snapshot where applicable. Require supported resume authority and exclusive write ownership. If the goal is bound to another thread, return to that thread when authorized and supported or report the blocker. Missing, inconsistent or changed evidence blocks continuation. Never start a replacement run.
+
+For a new run only, if no binding exists, OMX explicitly classifies the pointer as `stale-dead`, and the receiving root thread has its own verified nonempty `CODEX_THREAD_ID`, prefix each relevant OMX command with `OMX_SESSION_ID="$CODEX_THREAD_ID"` before considering fallback reviews. Keep that expression literal in briefs. Never copy a sender’s binding or export it globally. Do not use this recovery for resumes, conflicting selectors or indeterminate owners.
+
+Fail closed on ambiguous or changing ownership. Even with separate sessions, block writes to shared or occupied workflow artifacts unless isolation is proven. Preserve predecessor evidence and live writers. Report the exact conflict and what would establish safe ownership.
+
+## Progress reporting
+
+On Paseo, the Ultragoal leader reports through existing Progress tools. Use `progress_show` first. Identify the worktree and run using a short verified session and run reference in the subtitle. Reuse the matching active panel. Start one only when there is no competing active run. If ownership is unclear, leave the panel untouched and report the gap in chat.
+
+- At goal activation, match a ticket by stable run and goal ID before adding one. Recheck after interruptions or uncertain replies. Update that ticket on phase changes and use the ticker for current activity.
+- Mark blockers as blocked with the concrete reason. On recovery reconcile against the verified ledger and resume the same ticket. Link verified evidence through activity or deliverables once, without private payloads.
+- Mark done only after the corresponding checkpoint. Finish only after the final gate and confirmed completion of the whole panel’s work. For a shared parent job update only the assigned ticket.
+- Progress is visibility only. Missing tools or failed reporting must not change workflow state, trigger duplicate execution or substitute for verification.
+
 ## Choose the path
 
 Use the latest user direction to identify the agreed next task. Preserve the scope of a review, investigation, or plan. Invoking `$handoff` alone requests path selection. Honor an explicitly requested path, host, or isolation mode. A fresh agent starts with a standalone brief.
@@ -20,7 +53,7 @@ Choose the destination and carry forward the workflow for the agreed task. When 
 
 Check the dispatch tools before announcing the path. When the user leaves the destination open, prefer the current host's supported route. Use Paseo for a fresh handoff when its agent tools are available and Codex desktop chat tools are absent. Use either supported subagent route for supervised delegation. Honor an explicit new-chat request with a separate conversation, and verify that the chosen route can provide any requested independence. If no available route meets the request, return the ready-to-use brief and explain the blocker.
 
-Unrelated history, abandoned approaches, or conflicting assumptions favor fresh context. State the chosen path and one short reason, then execute it without a confirmation round. If continuing here, perform and verify the authorized task directly and skip the transfer steps.
+Unrelated history, abandoned approaches, or conflicting assumptions favor fresh context. State the chosen path and one short reason, then execute it without a confirmation round. If continuing here, apply the selected intent and ownership checks, then perform and verify the authorized task directly and skip the transfer steps.
 
 ## Prepare the transfer
 
@@ -42,10 +75,6 @@ For repository tasks, inspect the applicable instructions and Git state. Include
 2. **Confirm dispatch.** Report the new chat's title and link or creation indicator. Use a compact status check to confirm receipt if available. The destination owns execution; distinguish successful handoff from completion of its task.
 
 ## Paseo agent
-
-Only when the receiving agent will run `$ralplan` or `$ultragoal`, specify whether the run is new or resumed, include relevant evidence paths, and add the following to the brief. Leave the variable literal for the receiving shell.
-
-> Check the workspace’s OMX session before writing. Preserve live bindings and existing workflow evidence. For a resume, verify the original session and evidence before continuing. For a new run with no established OMX binding, if OMX classifies the workspace pointer as `stale-dead` and your own `CODEX_THREAD_ID` is nonempty, prefix each relevant OMX command with `OMX_SESSION_ID="$CODEX_THREAD_ID"`. Try the requested runtime this way before considering fallback reviews. Never copy the sender’s ID or rewrite `session.json`. If bindings conflict or resume evidence is missing, report the blocker without starting a replacement run.
 
 1. **Resolve placement.** Use `list_hosts` and `list_workspaces` when needed to identify the destination. Default to the current workspace if it matches the required checkout. Reuse a matching workspace or call `create_workspace` with `isolation: "local"` to adopt an existing checkout, or `isolation: "worktree"` when worktree isolation is requested. For a branch-off worktree, specify the verified base ref. Before launch, verify the agent can access any uncommitted inputs the brief depends on. Use the destination's verified `serverId`, paths, and `workspaceId` for remote work.
 2. **Choose the launch settings.** Read `list_profiles`. In a Paseo chat, use `PASEO_AGENT_ID` and the source host with `get_agent_status` to read the live `snapshot.provider`, `snapshot.model` and `snapshot.currentModeId`. Apply these rules in order.

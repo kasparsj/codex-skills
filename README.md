@@ -47,3 +47,16 @@ Improve uses Python 3.10+, Git and a configured independent reviewer. Its bundle
 | [`handoff`](skills/handoff/SKILL.md) | `$handoff Implement the agreed CSV export change.` | Continue here, delegate with parent verification, or hand the next step to a fresh Codex chat or Paseo agent. Also supports review, investigation, and planning. |
 
 Use `$handoff` with “Codex desktop chat” or “Paseo agent in a worktree” to choose a destination explicitly. When the choice is open, the skill can use Paseo even when Codex desktop chat tools are unavailable. A fresh handoff completes when dispatch is confirmed. If no route meets the request, the skill returns a ready-to-use brief.
+
+Use `$handoff fresh` for independent work, `$handoff continue` to resume verified unfinished work, or `$handoff next` to start the next authorized phase. Choose the destination separately.
+
+### Global routing for OMX and Paseo
+
+To apply these rules across chats, copy the following into your global Codex instructions. Adjust the [handoff skill](skills/handoff/SKILL.md) path if you installed it elsewhere. Skills installation alone does not update global instructions. These rules guide the agent and do not enforce runtime isolation.
+
+```markdown
+- Explicit requests win. Handle routine work directly. Resolve consequential ambiguity first, using `$deep-interview` for structured clarification. Use independent review when requested or warranted by risk.
+- For multi-phase projects, use GSD for roadmap and phase sequencing. For substantial authorized implementation needing critique and durable execution, use non-interactive `$ralplan` for the selected plan and critique, then `$ultragoal` for execution, verification and checkpoints. Carry authorization through passed gates. Reuse accepted plans and link evidence instead of maintaining duplicate checklists.
+- For `$handoff` and `$paseo-handoff`, apply “Workflow intent” from `~/.agents/skills/handoff/SKILL.md` before following the requested transport’s launch rules. Preserve the chosen workflow and stop condition.
+- Before Ralplan or Ultragoal writes, including resumes, read and apply “OMX ownership” in that same file. On Paseo, the Ultragoal leader also follows “Progress reporting” there. If unavailable, preserve live state and block unverifiable writes.
+```
