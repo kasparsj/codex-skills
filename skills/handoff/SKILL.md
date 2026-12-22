@@ -16,9 +16,9 @@ Apply to both `$handoff` and `$paseo-handoff`. Parse a leading mode separately f
 | `continue` | Resume unfinished work. Prefer the verified original thread when available. Require the original checkpoint for a durable run. Never recreate it on failure. |
 | `next` or `next phase` | Verify the accepted predecessor and begin only the authorized next stage. Link prior evidence and keep it intact. Use a distinct run if execution requires one. |
 
-Reuse the current workspace for fresh agents, next phases and fresh Ralplan or Ultragoal runs. For continuations, reuse the original workspace. A new conversation or workflow run alone never requires a new checkout. Keep all OMX ownership checks. Use a separate worktree only when explicitly requested or when a verified write conflict requires authorized isolation. If ownership is uncertain, report the blocker.
+Reuse the current workspace by default. For fresh and next transfers, automatically isolate a verified OMX write conflict as described in “Sender preflight”. Explicit placement takes precedence. Continue always uses the original workspace and verified run. Never move a continuation to escape a conflict.
 
-For both handoff commands, run “Sender preflight” during “Prepare the transfer” before choosing a workspace or dispatching. For Paseo, then apply “Paseo workspace placement” before creating a workspace or launching an agent.
+For both handoff commands, run “Sender preflight” during “Prepare the transfer” before choosing a workspace or dispatching. For Paseo, apply “Paseo workspace placement” to the selected route. Carry the verified workspace ID through launch without repeating creation.
 
 Without a mode, infer intent from the agreed task. Keep numbered selections such as `1-5` as scope. Ask only if a material choice remains. For ordinary work without OMX, verify the actual work and inputs without requiring OMX artifacts.
 
@@ -83,9 +83,16 @@ For a fresh or next-phase transfer starting a new OMX run, check the proposed ch
 
 1. Use supported session diagnostics to check the canonical pointer, live owner and intended write paths. A live binding held by another root, including the sender, blocks a new root that needs that binding. A separate owner record or session selector cannot transfer it. Leave receiver-specific initialization and proof to the receiver.
 2. For a new Ultragoal run, also check the checkout-wide `.omx/ultragoal/` even if the binding conflicts. If present and nonempty, run `python3 ~/.agents/skills/handoff/scripts/archive_completed.py` there from the checkout root without `--archive`. Refusal blocks reuse. A completed run still requires the receiver’s archive checks. Never archive during dispatch.
-3. Report all conflicts or unverifiable checks before launch. If isolation is already authorized, verify the isolated checkout and required inputs and repeat these checks there before dispatch. Otherwise stop before creating a workspace, thread or agent and ask for the specific resolution needed. Never assume a worktree resolves missing evidence.
+3. **Choose placement.** Reuse a safe checkout unless explicit placement requires otherwise. A confirmed incompatible live owner or a verified unfinished run occupying required output paths triggers automatic isolation for fresh and next transfers without another confirmation. Verify unfinished goals against the plan and ledger. Archive refusal alone proves no such conflict. Unknown ownership, inconsistent evidence, unreadable state or an unexplained lock stops dispatch even if another conflict is confirmed. If the user pinned the occupied checkout or prohibited isolation, report the conflict and stop.
 
-Include the results in the brief. Always require the receiver to repeat “OMX ownership” checks before writing, even after a clean preflight.
+### Automatic isolation
+
+1. Before creating anything, verify the destination can launch in a separate Git worktree. Pin the agreed base commit (default to the verified source HEAD). Record paths and hashes for required plans and task-specific staged, unstaged and untracked inputs. Stop if the base, input scope or transfer authority is unclear.
+2. Create one new worktree at that commit using “Paseo workspace placement” for Paseo or `git worktree add -b <unique-branch> <unused-path> <commit>` for a supported local Codex destination. Verify the distinct resolved path, common Git directory and exact HEAD. Never reset an existing branch or reuse the blocked checkout.
+3. Reproduce only required changes against the verified base. For tracked edits, apply scoped binary diffs in order, first the staged diff with `git apply --index`, then the unstaged diff with `git apply`. Verify both diffs and recheck input hashes against the source. Include required ignored plans by explicit path. Never copy session state, goal storage, locks, secrets or unrelated edits. Leave source files and workflow ownership intact.
+4. Repeat sender preflight in the new checkout before launch. Verify independent OMX state and output paths, including any overrides or symlinks. On drift, shared storage, another conflict or failed verification, stop and report the created path. Never create a chain of worktrees or fall back to the source.
+
+For every transfer, include the placement reason, destination path, branch, revision and input evidence in the brief and report the selected workspace on dispatch. Always require the receiver to repeat “OMX ownership” checks before writing, even after a clean preflight.
 
 ## Fresh subagent
 
@@ -95,17 +102,17 @@ Include the results in the brief. Always require the receiver to repeat “OMX o
 
 ## Codex desktop chat
 
-1. **Create.** Use the Codex desktop `create_thread` tool with the brief as its initial prompt and a short title. For project work, use `list_projects` to select the source project and host, or the explicitly requested destination. Default to the existing local checkout and verify it matches any branch, worktree, or uncommitted edits the brief depends on. Use a newly created chat and leave the source chat open for reference.
+1. **Create.** Use the Codex desktop `create_thread` tool with the brief as its initial prompt and a short title. For project work, use `list_projects` to select the source project and host, or the explicitly requested destination. Target the exact checkout selected for the transfer and verify it matches any branch, worktree, or uncommitted edits the brief depends on. Use a newly created chat and leave the source chat open for reference.
 2. **Confirm dispatch.** Report the new chat's title and link or creation indicator. Use a compact status check to confirm receipt if available. The destination owns execution; distinguish successful handoff from completion of its task.
 
 ## Paseo workspace placement
 
 Apply this before dispatch for both `$handoff` and `$paseo-handoff`. Resolve paths and IDs on the destination host. Never use a local ID for another daemon.
 
-1. **Reuse first.** Inspect the current or original workspace as required by “Workflow intent”. Search `list_workspaces` by checkout, including background workspaces. Compare resolved paths exactly, since a path filter can include descendants. Check for an existing match across projects before creating anything. Stop on ambiguous matches or incomplete results.
+1. **Check placement.** For automatic isolation, use the occupied checkout only to identify the project and base. An existing source workspace does not satisfy isolation. Otherwise inspect the current or original workspace as required by “Workflow intent”. Search `list_workspaces` by checkout, including background workspaces. Compare resolved paths exactly, since a path filter can include descendants. Check for an existing match across projects before creating anything. Stop on ambiguous matches or incomplete results.
 2. **Resolve the Git owner.** For Git checkouts, identify the main checkout from the first entry of `git -C <checkout> worktree list --porcelain`. Match its resolved path to exactly one project in `paseo project ls --json` on that daemon. Confirm the checkout and project share the same resolved `git rev-parse --path-format=absolute --git-common-dir`. Use that project's `projectId`. A linked worktree can be registered as its own project, so neither the current workspace's ID nor a matching project name proves ownership. Stop on missing or conflicting ownership. If registering a new repository is authorized, register its main checkout first and verify it before adding worktrees.
 3. **Create only when needed.** For authorized Git worktree creation, call `create_workspace` with `projectId`, `isolation: "worktree"`, the main checkout path and verified base ref. For an existing main checkout or prepared linked worktree without a workspace, pass the same `projectId`, `isolation: "local"` and the exact checkout path. Omitting the ID can create a duplicate project. Never retry without the ID. For an existing non-Git directory use local isolation without a Git project ID.
-4. **Verify before launch.** Call `inspect_workspace` with the selected `workspaceId` on the intended server, including for reuse. Check server, workspace ID, resolved checkout, isolation and expected branch or revision. For Git also require the canonical `projectId` and matching Git common directory. A prepared linked worktree must report `worktree` after adoption. Verify required dirty inputs. On mismatch, report expected and actual IDs and paths and stop before `create_agent`. Leave registrations intact.
+4. **Verify before launch.** Call `inspect_workspace` with the selected `workspaceId` on the intended server, including for reuse. Check server, workspace ID, resolved checkout, isolation and expected branch or revision. For Git also require the canonical `projectId` and matching Git common directory. A prepared linked worktree must report `worktree` after adoption. For automatic isolation, complete the input transfer and repeat preflight in the inspected worktree. Verify required dirty inputs. On mismatch, report expected and actual IDs and paths and stop before `create_agent`. Leave registrations intact.
 
 ## Paseo agent
 
