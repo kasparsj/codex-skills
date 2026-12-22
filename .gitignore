@@ -4,3 +4,6 @@ __pycache__/
 /dist/
 node_modules/
 *.tsbuildinfo
+
+.omx-state-locks/
+.omx-state-locks.identity.json

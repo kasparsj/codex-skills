@@ -28,6 +28,8 @@ Use existing native hooks and supported read-only session diagnostics. Verify wo
 
 For Continue, verify original identity, checkout and inputs, workflow state, latest checkpoint and remaining goals against durable evidence. For Ultragoal compare `.omx/ultragoal/brief.md`, `goals.json`, `ledger.jsonl` and a fresh native goal snapshot where applicable. Require supported resume authority and exclusive write ownership. If the goal is bound to another thread, return to that thread when authorized and supported or report the blocker. Missing, inconsistent or changed evidence blocks continuation. Never start a replacement run.
 
+For fresh OMX runs with an absent session pointer, verify the receiving thread owns an unused session scope and use its explicit session ID for writes. Never write to shared state or recreate a missing resume session. Stop if ownership cannot be verified.
+
 For a new run only, if no binding exists, OMX explicitly classifies the pointer as `stale-dead`, and the receiving root thread has its own verified nonempty `CODEX_THREAD_ID`, prefix each relevant OMX command with `OMX_SESSION_ID="$CODEX_THREAD_ID"` before considering fallback reviews. Keep that expression literal in briefs. Never copy a sender’s binding or export it globally. Do not use this recovery for resumes, conflicting selectors or indeterminate owners.
 
 Fail closed on ambiguous or changing ownership. Even with separate sessions, block writes to shared or occupied workflow artifacts unless isolation is proven. Preserve predecessor evidence and live writers. Report the exact conflict and what would establish safe ownership.
