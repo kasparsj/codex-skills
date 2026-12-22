@@ -21,7 +21,7 @@ log = base / "calls"
 calls = log.read_text()
 cmd = " ".join(sys.argv[1:-1])
 if cmd == "project ls":
-    data = [] if "delete" in calls else [dict(projectId="p",name="repo",path=str(base))]
+    data = [] if "delete" in calls else [dict(projectId="p",name="repo",path=str(base/"wt" if mode == "self-root" else base))]
 elif cmd == "workspace ls --background":
     data = [] if "archive" in calls else [dict(workspaceId="w",project="repo",cwd=str(base/"wt"),isolation="worktree")]
     if mode == "hidden" or (mode == "late" and "archive" in calls):
@@ -107,6 +107,8 @@ print(json.dumps(data))
             assert result.returncode == 0, result
         return result.stdout
 
+    run("self-root", "Workspace w is registered as its own project root (p)")
+    assert not backups.exists() and not (base / "calls").read_text()
     assert json.loads(run("preview"))["move_locks"]
     with mutex.open() as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)

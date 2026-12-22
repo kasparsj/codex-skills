@@ -129,7 +129,11 @@ def snapshot(wid, pid, last):
     root = Path(target["cwd"]).resolve(strict=True)
     source = Path(parent["path"]).resolve(strict=True)
     require(target["isolation"] == "worktree" and target["project"] == parent["name"]
-            and parent["name"] and source != root, "Expected a project worktree")
+            and parent["name"], "Expected a project worktree")
+    require(source != root,
+            f"Workspace {wid} is registered as its own project root ({pid}) at {root}. "
+            "Verify the main Git checkout and its Paseo project ID before retrying. "
+            "Closeout stopped before archive or project removal.")
     require(Path(git(root, "rev-parse", "--show-toplevel")).resolve() == root
             and git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
             == git(source, "rev-parse", "--path-format=absolute", "--git-common-dir"),

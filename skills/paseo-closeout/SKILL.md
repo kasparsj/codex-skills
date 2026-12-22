@@ -14,6 +14,10 @@ Treat a direct `$paseo-closeout` request as authorization for this workflow. Que
 
 The helper rechecks active workspaces before project removal. Paseo has no atomic delete-if-empty command. Avoid concurrent workspace creation during closeout. If the log reports a failure, inspect live state before any retry. Report workspace, worktree and project outcomes separately.
 
+## Misregistered worktrees
+
+If the helper reports that a worktree is its own project root, stop. Compare the first entry of `git worktree list --porcelain` with `paseo project ls --json` on the same daemon. Report the workspace ID, registered project ID and path, and the main checkout and its project ID if uniquely identified. Never substitute another project ID, reassign a workspace or queue cleanup to bypass the mismatch. Registration repair is a separate task.
+
 ## OMX preservation
 
 Preview checks the root `.omx-state-locks.identity.json` against its directory and probes the native mutexes without changing files. Active leases, unknown entries, identity mismatches and unrelated Git changes block closeout. Never bypass these checks or manually remove the locks.

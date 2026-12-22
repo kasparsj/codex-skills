@@ -45,6 +45,10 @@ Improve uses Python 3.10+, Git and a configured independent reviewer. Its bundle
 | --- | --- | --- |
 | [`client-feedback-triage`](skills/client-feedback-triage/SKILL.md) | `$client-feedback-triage Draft issue changes from the feedback below.` | Check feedback against the codebase and existing issues, then draft a change set for review. Publishing requires authorization. |
 | [`handoff`](skills/handoff/SKILL.md) | `$handoff Implement the agreed CSV export change.` | Continue here, delegate with parent verification, or hand the next step to a fresh Codex chat or Paseo agent. Also supports review, investigation, and planning. |
+| [`paseo-handoff`](skills/paseo-handoff/SKILL.md) | `$paseo-handoff fresh Implement the agreed change.` | Use Paseo with the shared handoff rules and verify Git project ownership before dispatch. |
+| [`paseo-closeout`](skills/paseo-closeout/SKILL.md) | `$paseo-closeout preview` | Check workspace identity and preservation requirements before archiving. |
+
+Install the Paseo app or CLI and its `paseo` skill first. Keep this repository’s `handoff` and `paseo-handoff` together. When restoring the historical skill inventory, install these current handoff skills and `paseo-closeout` last.
 
 Use `$handoff` with “Codex desktop chat” or “Paseo agent in a worktree” to choose a destination explicitly. When the choice is open, the skill can use Paseo even when Codex desktop chat tools are unavailable. A fresh handoff completes when dispatch is confirmed. If no route meets the request, the skill returns a ready-to-use brief.
 
