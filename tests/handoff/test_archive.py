@@ -2,6 +2,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -35,6 +37,25 @@ class ArchiveTests(unittest.TestCase):
         (mod.RUN / "ledger.jsonl").write_text("\n".join(map(json.dumps, events)))
         self.data = mod.snapshot(mod.RUN)
         self.digest = mod.check(self.data)
+
+    def test_sender_preflight_is_read_only(self):
+        command = [sys.executable, str(script)]
+        result = subprocess.run(command, capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout.strip(), self.digest)
+        self.assertEqual(mod.snapshot(mod.RUN), self.data)
+
+        path = mod.RUN / "goals.json"
+        plan = json.loads(path.read_bytes())
+        plan["goals"] += [dict(id="G005", status="review_blocked"),
+                          dict(id="G006", status="review_blocked"),
+                          dict(id="G007", status="in_progress")]
+        path.write_text(json.dumps(plan))
+        before = mod.snapshot(mod.RUN)
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Blocked: unfinished or unverified goal", result.stderr)
+        self.assertEqual(mod.snapshot(mod.RUN), before)
+        self.assertEqual(list(mod.RUN.parent.iterdir()), [mod.RUN])
 
     def test_completed(self):
         with patch.object(mod, "binding", return_value="verified"):

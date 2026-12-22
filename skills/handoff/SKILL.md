@@ -18,7 +18,7 @@ Apply to both `$handoff` and `$paseo-handoff`. Parse a leading mode separately f
 
 Reuse the current workspace for fresh agents, next phases and fresh Ralplan or Ultragoal runs. For continuations, reuse the original workspace. A new conversation or workflow run alone never requires a new checkout. Keep all OMX ownership checks. Use a separate worktree only when explicitly requested or when a verified write conflict requires authorized isolation. If ownership is uncertain, report the blocker.
 
-For either Paseo handoff command, apply “Paseo workspace placement” below before creating a workspace or launching an agent.
+For both handoff commands, run “Sender preflight” during “Prepare the transfer” before choosing a workspace or dispatching. For Paseo, then apply “Paseo workspace placement” before creating a workspace or launching an agent.
 
 Without a mode, infer intent from the agreed task. Keep numbered selections such as `1-5` as scope. Ask only if a material choice remains. For ordinary work without OMX, verify the actual work and inputs without requiring OMX artifacts.
 
@@ -76,6 +76,16 @@ The current chat is the default source. Use an optional focus from the invocatio
 Prepare a standalone brief with the objective, deliverable, relevant decisions and constraints, remaining work, acceptance criteria, and verification steps. Distinguish confirmed results from hypotheses. Include only context needed for the task, and have the destination verify mutable state before relying on it. A source chat link is optional provenance.
 
 For repository tasks, inspect the applicable instructions and Git state. Include the working directory, branch or detached HEAD, starting commit, relevant staged, unstaged, and untracked work, files to preserve, and ownership boundaries. Include exact verification commands when known. A delegated implementation must be bounded enough to complete without major unresolved product or architecture decisions; resolve those here first or hand off planning explicitly.
+
+### Sender preflight
+
+For a fresh or next-phase transfer starting a new OMX run, check the proposed checkout on the destination host read-only. Cover every authorized stage, including Ultragoal after Ralplan. For Continue use the original run checks under “OMX ownership”. Skip this preflight for work without OMX.
+
+1. Use supported session diagnostics to check the canonical pointer, live owner and intended write paths. A live binding held by another root, including the sender, blocks a new root that needs that binding. A separate owner record or session selector cannot transfer it. Leave receiver-specific initialization and proof to the receiver.
+2. For a new Ultragoal run, also check the checkout-wide `.omx/ultragoal/` even if the binding conflicts. If present and nonempty, run `python3 ~/.agents/skills/handoff/scripts/archive_completed.py` there from the checkout root without `--archive`. Refusal blocks reuse. A completed run still requires the receiver’s archive checks. Never archive during dispatch.
+3. Report all conflicts or unverifiable checks before launch. If isolation is already authorized, verify the isolated checkout and required inputs and repeat these checks there before dispatch. Otherwise stop before creating a workspace, thread or agent and ask for the specific resolution needed. Never assume a worktree resolves missing evidence.
+
+Include the results in the brief. Always require the receiver to repeat “OMX ownership” checks before writing, even after a clean preflight.
 
 ## Fresh subagent
 
