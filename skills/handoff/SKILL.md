@@ -34,6 +34,12 @@ For new runs, check the requirements of every authorized stage in the receiving 
 - **Ultragoal bootstrap** — Require a verified live native binding for this thread and workspace. Neither explicit Ralplan selection nor an environment selector establishes it. If the pointer is absent or stale, report that native OMX session initialization and ownership verification are required. Never create the pointer manually or fall back to shared state.
 - **Stale pointer recovery** — Only when OMX explicitly reports `stale-dead`, the receiving root thread has a verified nonempty `CODEX_THREAD_ID` and no binding exists, use `OMX_SESSION_ID="$CODEX_THREAD_ID"` per command where the writer supports this recovery. Exclude Ultragoal bootstrap, resumes, conflicting selectors and indeterminate owners. Keep selector expressions literal in briefs. Never copy a sender’s binding or export a selector globally.
 
+For a **new Ultragoal run only**, an empty artifact directory or an absent one is ready after the ownership checks above. A completed aggregate run can also be reused as follows.
+
+1. Before planning, run `python3 ~/.agents/skills/handoff/scripts/archive_completed.py` from the receiving checkout. This read-only check prints a digest for a completed run. Keep it with the checkout and binding evidence. Check for active or resumable workflows, competing writers and conflicting native goals separately. A digest alone grants no authority.
+2. Only immediately before authorized bootstrap, reverify the same live binding, exclusive ownership, unchanged inputs and fresh native goal state. Run `python3 ~/.agents/skills/handoff/scripts/archive_completed.py --archive "$digest"` with the original digest. It locks the run, verifies copies of the three files in a unique sibling directory under `.omx/`, then clears only the verified originals. Report the archive link and digest.
+3. Recheck ownership and empty output paths before ordinary bootstrap. Stop on any failure, drift, incomplete evidence, existing lock or concurrent writer. Preserve any copies and report their locations. Never force overwrite, clear a native goal, or archive for Continue, planning alone or an unauthorized execution stage.
+
 Never write to shared state or recreate a missing resume session. Fail closed on ambiguous or changing ownership. Even with separate sessions, block writes to shared or occupied workflow artifacts unless isolation is proven. Preserve predecessor evidence and live writers. Report the exact conflict and what would establish safe ownership.
 
 ## Progress reporting
