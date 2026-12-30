@@ -4,7 +4,7 @@ For Continue, apply the [resume checks](../../omx-ownership/SKILL.md) to the ori
 
 For fresh or next OMX transfers, inspect the destination checkout read-only for **every** authorized stage. Use session diagnostics for the canonical pointer, live owner and output paths. Another root’s live binding (including the sender’s) conflicts when required. Leave initialization and role routing to the receiver. Never use `omx ralplan preflight` for dispatch.
 
-For Ultragoal also inspect `.omx/ultragoal/` despite binding conflicts. If nonempty, run `python3 ~/.agents/skills/omx-ownership/scripts/archive_completed.py` from the checkout. Refusal prevents reuse but alone proves no conflict. Only the receiver may archive a verified completed run.
+For Ultragoal also inspect `.omx/ultragoal/` despite binding conflicts. If nonempty, resolve the [archive helper](../../omx-ownership/SKILL.md#archive-helper) on that host and run `python3 "$helper"` from the checkout root. Refusal prevents reuse but alone proves no conflict. Only the receiver may archive a verified completed run.
 
 Stop on unclear ownership, unreadable or inconsistent evidence, unexplained locks or conflicting placement instructions. Otherwise automatically isolate a verified binding conflict or unfinished run occupying required paths (confirm against plan and ledger). Reuse safe checkouts unless directed otherwise.
 

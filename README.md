@@ -58,7 +58,7 @@ Both handoff commands reuse a safe checkout by default. For fresh and next trans
 
 ### Global routing for OMX and Paseo
 
-To apply these rules across chats, copy the following into your global Codex instructions. Adjust both the [handoff skill](skills/handoff/SKILL.md) and [OMX reference](skills/omx-ownership/SKILL.md) paths if you installed it elsewhere. Skills installation alone does not update global instructions. These rules guide the agent and do not enforce runtime isolation.
+To apply these rules across chats, copy the following into your global Codex instructions. The example uses global paths. For project-only installs, use the project’s own [handoff](skills/handoff/SKILL.md) and [ownership](skills/omx-ownership/SKILL.md) paths in project instructions. The archive helper travels with the ownership skill. Skills installation alone does not update global instructions. These rules guide the agent and do not enforce runtime isolation.
 
 ```markdown
 - Explicit requests win. Handle routine work directly. Resolve consequential ambiguity first, using `$deep-interview` for structured clarification. Use independent review when requested or warranted by risk.
