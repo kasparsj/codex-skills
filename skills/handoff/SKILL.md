@@ -16,6 +16,8 @@ For either command, parse the leading mode separately from destination, host, pr
 
 Carry forward the agreed workflow, including a single recommendation followed by `$handoff`. Preserve the user’s authority, exclusions and stop condition. Review, investigation and planning stay within their scope. Report unavailable workflows before any fallback and say what actually ran.
 
+For Ultragoal on Paseo, the leader follows [progress reporting](../paseo-handoff/references/ultragoal-progress.md). Include these rules verbatim in the brief if the receiver lacks access. If reporting is unavailable, note the gap in chat and continue.
+
 ## Choose the path
 
 `$handoff` alone selects a path. Honor explicit placement and supervision. Check available tools and required independence first. Prefer the current host, using Paseo for fresh transfers when Codex desktop tools are absent. State the choice and one reason, then proceed without reconfirmation.
@@ -37,7 +39,7 @@ Prepare one standalone brief with:
 
 Tell the receiver to recheck mutable evidence, permissions and local workflow requirements before acting. Separate sender diagnostics from user constraints. Correct mistaken diagnostics without requesting renewed approval.
 
-Reuse a safe checkout by default. **Only for OMX**, apply [Sender preflight](references/omx.md) before selecting placement. For verified conflicts follow automatic isolation there. For OMX writes require [ownership verification](../omx-ownership/SKILL.md) in the receiving thread even after clean preflight. Include applicable ownership and reporting instructions verbatim if the receiver lacks access. For ordinary work verify inputs directly.
+Reuse a safe checkout by default. **Only for OMX**, apply [Sender preflight](references/omx.md) before selecting placement. For verified conflicts follow automatic isolation there. For OMX writes require [ownership verification](../omx-ownership/SKILL.md) in the receiving thread even after clean preflight. Include applicable ownership instructions verbatim if the receiver lacks access. For ordinary work verify inputs directly.
 
 ## Dispatch
 

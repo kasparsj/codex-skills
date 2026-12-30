@@ -48,7 +48,7 @@ Improve uses Python 3.10+, Git and a configured independent reviewer. Its bundle
 | [`paseo-handoff`](skills/paseo-handoff/SKILL.md) | `$paseo-handoff fresh Implement the agreed change.` | Use Paseo with the shared handoff rules and verify Git project ownership before dispatch. |
 | [`paseo-closeout`](skills/paseo-closeout/SKILL.md) | `$paseo-closeout preview` | Check workspace identity and preservation requirements before archiving. |
 
-Install `handoff` with its references. For OMX workflows install [omx-ownership](skills/omx-ownership/SKILL.md) with its script alongside it. OMX ownership checks can also run independently of handoff. For Paseo, install the Paseo app or CLI and its `paseo` skill first, then put this repository’s `paseo-handoff` alongside them. When restoring the historical skill inventory, install these current handoff skills and `paseo-closeout` last.
+Install `handoff` with its references. For OMX workflows install [omx-ownership](skills/omx-ownership/SKILL.md) with its script alongside it. OMX ownership checks can also run independently of handoff. For Paseo, install the Paseo app or CLI and its `paseo` skill first, then install the complete `paseo-handoff` directory alongside them, including its [Ultragoal progress rules](skills/paseo-handoff/references/ultragoal-progress.md). When restoring the historical skill inventory, install these current handoff skills and `paseo-closeout` last.
 
 Use `$handoff` with “Codex desktop chat” or “Paseo agent in a worktree” to choose a destination explicitly. When the choice is open, the skill can use Paseo even when Codex desktop chat tools are unavailable. A fresh handoff completes when dispatch is confirmed. If no route meets the request, the skill returns a ready-to-use brief.
 
@@ -58,12 +58,12 @@ Both handoff commands reuse a safe checkout by default. For fresh and next trans
 
 ### Global routing for OMX and Paseo
 
-To apply these rules across chats, copy the following into your global Codex instructions. The example uses global paths. For project-only installs, use the project’s own [handoff](skills/handoff/SKILL.md) and [ownership](skills/omx-ownership/SKILL.md) paths in project instructions. The archive helper travels with the ownership skill. Skills installation alone does not update global instructions. These rules guide the agent and do not enforce runtime isolation.
+To apply these rules across chats, copy the following into your global Codex instructions. The example uses global paths. For project-only installs, use the project’s own [handoff](skills/handoff/SKILL.md), [ownership](skills/omx-ownership/SKILL.md) and Paseo progress reference paths in project instructions. The archive helper travels with the ownership skill. Skills installation alone does not update global instructions. These rules guide the agent and do not enforce runtime isolation.
 
 ```markdown
 - Explicit requests win. Handle routine work directly. Resolve consequential ambiguity first, using `$deep-interview` for structured clarification. Use independent review when requested or warranted by risk.
 - For multi-phase projects, use GSD for roadmap and phase sequencing. For substantial authorized implementation needing critique and durable execution, use non-interactive `$ralplan` for the selected plan and critique, then `$ultragoal` for execution, verification and checkpoints. Carry authorization through passed gates. Reuse accepted plans and link evidence instead of maintaining duplicate checklists.
 - For `$handoff` and `$paseo-handoff`, apply “Workflow intent” from `~/.agents/skills/handoff/SKILL.md` before following the requested transport’s launch rules. Preserve the chosen workflow and stop condition.
 - Before Ralplan or Ultragoal writes, including resumes, read and apply “OMX ownership” from `~/.agents/skills/omx-ownership/SKILL.md`. If unavailable, preserve live state and block unverifiable writes.
-- On Paseo the Ultragoal leader uses `$paseo-progress`. Check `progress_show` first. Match the worktree, session and run before starting or reusing a panel. Reconcile tickets by run and goal ID against the ledger after interruptions. Update the same ticket on activation, phase changes, blockers and recovery. Link verified evidence once. Mark done after checkpoint and finish only after the whole panel passes its final gate. For shared jobs update only the assigned ticket. Report unclear ownership or unavailable reporting in chat without altering workflow state or repeating execution.
+- On Paseo the Ultragoal leader follows `~/.agents/skills/paseo-handoff/references/ultragoal-progress.md`. If unavailable, report the gap in chat without interrupting execution.
 ```

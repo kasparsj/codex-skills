@@ -8,6 +8,8 @@ user-invocable: true
 
 For direct `$paseo-handoff`, fix the destination to Paseo and run [Workflow intent and Prepare the transfer](../handoff/SKILL.md) once. When routed from `$handoff`, start here with the prepared brief and placement decision. Read the adjacent [Paseo skill](../paseo/SKILL.md). Stop before creation if required instructions are unavailable. Reuse placement already verified during isolation. Use the same destination `serverId` throughout.
 
+For Ultragoal, apply [progress reporting](references/ultragoal-progress.md) as directed by Workflow intent.
+
 ## Paseo workspace placement
 
 Resolve paths and IDs on the destination host. Never use a local ID for another daemon.
