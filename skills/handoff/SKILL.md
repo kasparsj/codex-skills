@@ -20,7 +20,7 @@ Carry forward the agreed workflow, including a single recommendation followed by
 
 `$handoff` alone selects a path. Honor explicit placement and supervision. Check available tools and required independence first. Prefer the current host, using Paseo for fresh transfers when Codex desktop tools are absent. State the choice and one reason, then proceed without reconfirmation.
 
-- **Continue here** when context helps and transfer adds little. Load the workflow. For OMX, verify [ownership](references/omx.md) before writes. Execute and verify here. Skip transfer steps.
+- **Continue here** when context helps and transfer adds little. Load the workflow. For OMX, verify [ownership](../omx-ownership/SKILL.md) before writes. Execute and verify here. Skip transfer steps.
 - **Supervise** a bounded assignment when fresh context helps but this chat owns verification.
 - **Transfer** to a separate conversation for explicit new-chat requests or when prior assumptions would distract. The destination owns execution and follow-up.
 
@@ -37,7 +37,7 @@ Prepare one standalone brief with:
 
 Tell the receiver to recheck mutable evidence, permissions and local workflow requirements before acting. Separate sender diagnostics from user constraints. Correct mistaken diagnostics without requesting renewed approval.
 
-Reuse a safe checkout by default. **Only for OMX**, apply [Sender preflight](references/omx.md#sender-preflight) before selecting placement. For verified conflicts follow automatic isolation there. Require [OMX ownership](references/omx.md) before receiver writes, even after clean preflight. Include applicable ownership and reporting instructions verbatim if the receiver lacks access. For ordinary work verify inputs directly.
+Reuse a safe checkout by default. **Only for OMX**, apply [Sender preflight](references/omx.md) before selecting placement. For verified conflicts follow automatic isolation there. For OMX writes require [ownership verification](../omx-ownership/SKILL.md) in the receiving thread even after clean preflight. Include applicable ownership and reporting instructions verbatim if the receiver lacks access. For ordinary work verify inputs directly.
 
 ## Dispatch
 

@@ -56,17 +56,22 @@ def check(data):
     goals = {g["id"]: g for g in plan["goals"]}
     require(goals and len(goals) == len(plan["goals"]), "missing or duplicate goals")
     require(end["goalId"] in goals, "unknown final goal")
-    completions = {}
     require(plan.get("activeGoalId") is None, "active goal")
+    completions = {}
     blocks = {}
     for i, event in enumerate(events):
         kind = event["event"]
-        if kind not in ("goal_completed", "goal_review_blocked"):
+        if not isinstance(kind, str):
+            raise ValueError("invalid ledger event")
+        if not kind.startswith("goal_") and kind != "final_review_failed":
             continue
-        records = completions if kind == "goal_completed" else blocks
         key = event["goalId"]
-        require(key in goals and key not in records, "duplicate or unknown goal checkpoint")
-        records[key] = (i, event)
+        require(key in goals and key not in completions, "unknown or already completed goal")
+        if kind == "goal_completed":
+            completions[key] = (i, event)
+        elif kind == "goal_review_blocked":
+            require(key not in blocks, "duplicate review block")
+            blocks[key] = (i, event)
     require(completions.keys() == goals.keys(), "unfinished or unverified goal")
     for g in plan["goals"]:
         require(g["status"] == "complete", "unfinished or unverified goal")

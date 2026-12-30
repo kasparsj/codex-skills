@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-script = Path(__file__).resolve().parents[2] / "skills/handoff/scripts/archive_completed.py"
+script = Path(__file__).resolve().parents[2] / "skills/omx-ownership/scripts/archive_completed.py"
 spec = importlib.util.spec_from_file_location("archive_completed", script)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
@@ -97,17 +97,35 @@ class ArchiveTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     mod.check(self.write_run())
 
+        self.events[1:1] = [dict(blocked, event="final_review_failed"),
+                            dict(event="goal_added", goalId="G1", ts="blocked")]
+        self.assertEqual(len(mod.check(self.write_run())), 64)
         self.events.insert(-1, dict(blocked, ts="end", evidence="failed again"))
         self.assert_archive_blocked()
         self.events.pop(-2)
         self.events.remove(blocked)
-        self.events.insert(-1, blocked)
+        self.events.insert(-2, blocked)
         with self.assertRaisesRegex(ValueError, "unverified original review"):
             mod.check(self.write_run())
 
     def test_conflicting_completion(self):
         self.events.insert(-1, dict(self.events[1], evidence="different"))
         self.assert_archive_blocked()
+
+    def test_lifecycle_after_completion(self):
+        for kind, goal in [("goal_started", "G1"), ("goal_failed", "G1"),
+                           ("final_review_failed", "G1"), ("goal_started", "unknown")]:
+            with self.subTest(event=kind, goal=goal):
+                self.events.insert(-1, dict(event=kind, goalId=goal, ts="end"))
+                try:
+                    self.assert_archive_blocked()
+                finally:
+                    self.events.pop(-2)
+
+    def test_retry_before_completion(self):
+        self.events[1:1] = [dict(event=kind, goalId="G1", ts="middle")
+                            for kind in ("goal_failed", "goal_retried", "goal_started")]
+        self.assertEqual(len(mod.check(self.write_run())), 64)
 
     def test_active_goal(self):
         self.plan["activeGoalId"] = "G1"
@@ -116,7 +134,7 @@ class ArchiveTests(unittest.TestCase):
     def assert_archive_blocked(self):
         before = self.write_run()
         with patch.object(mod, "binding", return_value="verified"), self.assertRaisesRegex(
-                ValueError, "active goal|duplicate or unknown goal checkpoint"):
+                ValueError, "active goal|unknown or already completed goal"):
             mod.archive(self.digest)
         self.assertEqual(mod.snapshot(mod.RUN), before)
         self.assertEqual(list(mod.RUN.parent.iterdir()), [mod.RUN])
