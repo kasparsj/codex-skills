@@ -57,7 +57,17 @@ def check(data):
     require(goals and len(goals) == len(plan["goals"]), "missing or duplicate goals")
     require(end["goalId"] in goals, "unknown final goal")
     completions = {}
-    reviews = []
+    require(plan.get("activeGoalId") is None, "active goal")
+    blocks = {}
+    for i, event in enumerate(events):
+        kind = event["event"]
+        if kind not in ("goal_completed", "goal_review_blocked"):
+            continue
+        records = completions if kind == "goal_completed" else blocks
+        key = event["goalId"]
+        require(key in goals and key not in records, "duplicate or unknown goal checkpoint")
+        records[key] = (i, event)
+    require(completions.keys() == goals.keys(), "unfinished or unverified goal")
     for g in plan["goals"]:
         require(g["status"] == "complete", "unfinished or unverified goal")
         if "resolvesReviewBlockedGoalId" in g:
@@ -66,7 +76,7 @@ def check(data):
                     and parent["reviewBlockerResolution"].get("resolverGoalId") == g["id"],
                     "unmatched review resolver")
         evidence = g["evidence"]
-        if "reviewBlockerResolution" in g or "reviewBlockedAt" in g:
+        if g["id"] in blocks or "reviewBlockerResolution" in g or "reviewBlockedAt" in g:
             # OMX preserves the failed review on the parent and records the
             # successful checkpoint on both the resolution and its resolver.
             resolution = g.get("reviewBlockerResolution")
@@ -78,19 +88,15 @@ def check(data):
                     and resolution["resolvedAt"] == resolver["completedAt"] == g["completedAt"]
                     and resolution["evidence"] == resolver["evidence"] and resolution["evidence"],
                     "unverified review resolution")
-            reviews.append((g, resolver))
+            require(g["id"] in blocks, "missing original review")
+            index, block = blocks[g["id"]]
+            require(index < min(completions[g["id"]][0], completions[resolver["id"]][0])
+                    and block["ts"] == g["reviewBlockedAt"] and block["status"] == "review_blocked"
+                    and block["evidence"] == evidence, "unverified original review")
             evidence = resolution["evidence"]
-        matches = [i for i, e in enumerate(events) if e["event"] == "goal_completed"
-                   and e["goalId"] == g["id"] and e["ts"] == g["completedAt"]
-                   and e["status"] == "complete" and e["evidence"] == evidence]
-        require(len(matches) == 1, "unfinished or unverified goal")
-        completions[g["id"]] = matches[0]
-    for parent, resolver in reviews:
-        first_completion = min(completions[parent["id"]], completions[resolver["id"]])
-        require(any(e["event"] == "goal_review_blocked" and e["goalId"] == parent["id"]
-                    and e["ts"] == parent["reviewBlockedAt"] and e["status"] == "review_blocked"
-                    and e["evidence"] == parent["evidence"] for e in events[:first_completion]),
-                "unverified original review")
+        _, completed = completions[g["id"]]
+        require(completed["ts"] == g["completedAt"] and completed["status"] == "complete"
+                and completed["evidence"] == evidence, "unfinished or unverified goal")
     return hashlib.sha256(b"".join(hashlib.sha256(data[f]).digest() for f in FILES)).hexdigest()
 
 

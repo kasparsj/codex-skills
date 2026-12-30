@@ -97,10 +97,31 @@ class ArchiveTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     mod.check(self.write_run())
 
+        self.events.insert(-1, dict(blocked, ts="end", evidence="failed again"))
+        self.assert_archive_blocked()
+        self.events.pop(-2)
         self.events.remove(blocked)
         self.events.insert(-1, blocked)
         with self.assertRaisesRegex(ValueError, "unverified original review"):
             mod.check(self.write_run())
+
+    def test_conflicting_completion(self):
+        self.events.insert(-1, dict(self.events[1], evidence="different"))
+        self.assert_archive_blocked()
+
+    def test_active_goal(self):
+        self.plan["activeGoalId"] = "G1"
+        self.assert_archive_blocked()
+
+    def assert_archive_blocked(self):
+        before = self.write_run()
+        with patch.object(mod, "binding", return_value="verified"), self.assertRaisesRegex(
+                ValueError, "active goal|duplicate or unknown goal checkpoint"):
+            mod.archive(self.digest)
+        self.assertEqual(mod.snapshot(mod.RUN), before)
+        self.assertEqual(list(mod.RUN.parent.iterdir()), [mod.RUN])
+        with self.assertRaises(ValueError):
+            mod.check(before)
 
     def test_sender_preflight_is_read_only(self):
         command = [sys.executable, str(script)]
