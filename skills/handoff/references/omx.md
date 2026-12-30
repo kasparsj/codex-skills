@@ -6,7 +6,11 @@ For fresh or next OMX transfers, inspect the destination checkout read-only for 
 
 For Ultragoal also inspect `.omx/ultragoal/` despite binding conflicts. If nonempty, resolve the [archive helper](../../omx-ownership/SKILL.md#archive-helper) on that host and run `python3 "$helper"` from the checkout root. Refusal prevents reuse but alone proves no conflict. Only the receiver may archive a verified completed run.
 
-Stop on unclear ownership, unreadable or inconsistent evidence, unexplained locks or conflicting placement instructions. Otherwise automatically isolate a verified binding conflict or unfinished run occupying required paths (confirm against plan and ledger). Reuse safe checkouts unless directed otherwise.
+For fresh and next transfers, choose placement in this order.
+
+1. Stop on unclear ownership, unreadable or contradictory evidence, unexplained locks or conflicting placement instructions. For next, still verify acceptance of the predecessor independently.
+2. **Automatically isolate without reconfirmation** for a verified binding conflict, an unfinished run occupying required paths, or completed goals missing aggregate evidence. Verify run state against both plan and ledger. For the missing aggregate case, require every planned goal to be complete with a matching `goal_completed` checkpoint and both `aggregateCompletion` and `aggregate_completed` absent. This applies even when the previous owner has exited. Preserve the original run untouched.
+3. Stop on any other archive refusal. Otherwise reuse the safe checkout unless directed elsewhere.
 
 ## Automatic isolation
 

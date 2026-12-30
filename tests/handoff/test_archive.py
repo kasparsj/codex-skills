@@ -192,6 +192,17 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(mod.snapshot(mod.RUN), before)
         self.assertEqual(list(mod.RUN.parent.iterdir()), [mod.RUN])
 
+    def test_completed_checkpoints_without_aggregate(self):
+        # Fresh and next must isolate this run, even with a complete native goal.
+        del self.plan["aggregateCompletion"]
+        self.events.pop()
+        before = self.write_run()
+        result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("aggregateCompletion", result.stderr)
+        self.assertEqual(mod.snapshot(mod.RUN), before)
+        self.assertEqual(list(mod.RUN.parent.iterdir()), [mod.RUN])
+
     def test_sender_preflight_is_read_only(self):
         command = [sys.executable, str(script)]
         result = subprocess.run(command, capture_output=True, text=True, check=True)

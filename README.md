@@ -54,7 +54,7 @@ Use `$handoff` with “Codex desktop chat” or “Paseo agent in a worktree” 
 
 Use `$handoff fresh` for independent work, `$handoff continue` to resume verified unfinished work, or `$handoff next` to start the next authorized phase. Choose the destination separately.
 
-Both handoff commands reuse a safe checkout by default. For fresh and next transfers, a verified OMX ownership conflict or unfinished run blocking required outputs automatically selects a new Git worktree. The sender verifies the base and required inputs before launch. Uncertain ownership or a conflict with explicit placement stops dispatch. Continue stays in the original workspace.
+Both handoff commands reuse a safe checkout by default. Fresh and next transfers automatically use a new Git worktree when an OMX owner conflicts, an unfinished run occupies required outputs, or the plan and ledger agree that every goal finished but both lack aggregate completion records. The sender preserves the original run and verifies the base and required inputs before launch. Uncertain ownership, contradictory evidence or a conflict with explicit placement stops dispatch. Continue stays in the original workspace.
 
 ### Global routing for OMX and Paseo
 
