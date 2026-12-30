@@ -32,11 +32,75 @@ class ArchiveTests(unittest.TestCase):
         events = [dict(event="plan_created", ts="start"),
                   dict(event="goal_completed", goalId="G1", ts="end", **done),
                   dict(event="aggregate_completed", goalId="G1", ts="end", **done)]
+        self.plan, self.events = plan, events
+        self.data = self.write_run()
+        self.digest = mod.check(self.data)
+
+    def write_run(self):
+        plan, events = self.plan, self.events
         (mod.RUN / "brief.md").write_text("task")
         (mod.RUN / "goals.json").write_text(json.dumps(plan))
         (mod.RUN / "ledger.jsonl").write_text("\n".join(map(json.dumps, events)))
-        self.data = mod.snapshot(mod.RUN)
-        self.digest = mod.check(self.data)
+        return mod.snapshot(mod.RUN)
+
+    def test_native_snapshot(self):
+        native = self.plan["aggregateCompletion"]["codexGoal"]
+        goal = dict(native["raw"], objective="task")
+        native["raw"] = {"goal": goal, "remainingTokens": None}
+        data = self.write_run()
+        digest = mod.check(data)
+        self.assertNotEqual(digest, self.digest)
+        with patch.object(mod, "binding", return_value="verified"):
+            with self.assertRaisesRegex(ValueError, "run changed"):
+                mod.archive(self.digest)
+            self.assertEqual(mod.snapshot(mod.RUN), data)
+            mod.archive(digest)
+        archive, = mod.RUN.parent.glob("ultragoal-complete-*")
+        self.assertEqual(mod.snapshot(archive), data)
+
+    def test_conflicting_snapshots(self):
+        native = self.plan["aggregateCompletion"]["codexGoal"]
+        goal = native["raw"]
+        for raw in [dict(goal=None), dict(goal=goal, status="complete"),
+                    dict(goal=dict(goal, status="active")), dict(goal=dict(goal, threadId="")),
+                    dict(goal=dict(goal, objective="other")), dict(goal, objective="other")]:
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                native["raw"] = raw
+                mod.check(self.write_run())
+        native["raw"] = dict(goal=goal)
+        self.events[-1]["codexGoal"] = dict(native, raw=goal)
+        with self.assertRaises(ValueError):
+            mod.check(self.write_run())
+
+    def test_resolved_review(self):
+        fix = self.plan["goals"][0]
+        fix["resolvesReviewBlockedGoalId"] = "review"
+        resolution = dict(resolverGoalId="G1", status="complete", resolvedAt="end", evidence="passed")
+        parent = dict(id="review", status="complete", completedAt="end", evidence="failed",
+                      reviewBlockedAt="blocked", reviewBlockerResolution=resolution)
+        self.plan["goals"].append(parent)
+        blocked = dict(event="goal_review_blocked", goalId="review", ts="blocked",
+                       status="review_blocked", evidence="failed")
+        self.events.insert(1, blocked)
+        completed = dict(self.events[2], goalId="review")
+        self.events.insert(3, completed)
+        self.assertEqual(len(mod.check(self.write_run())), 64)
+        for record, key, wrong in [
+            (parent, "evidence", "passed"), (parent, "reviewBlockerResolution", None),
+            (resolution, "resolverGoalId", "unknown"), (resolution, "status", "pending"),
+            (resolution, "resolvedAt", "later"), (resolution, "evidence", "failed"),
+            (fix, "resolvesReviewBlockedGoalId", "other"), (fix, "status", "blocked"),
+            (fix, "evidence", "different"), (blocked, "event", "goal_started"),
+            (self.events[2], "evidence", "different"), (completed, "evidence", "failed"),
+        ]:
+            with self.subTest(key=key, wrong=wrong), patch.dict(record, {key: wrong}):
+                with self.assertRaises(ValueError):
+                    mod.check(self.write_run())
+
+        self.events.remove(blocked)
+        self.events.insert(-1, blocked)
+        with self.assertRaisesRegex(ValueError, "unverified original review"):
+            mod.check(self.write_run())
 
     def test_sender_preflight_is_read_only(self):
         command = [sys.executable, str(script)]

@@ -43,19 +43,54 @@ def check(data):
             and end["ts"] == done["completedAt"] == plan["updatedAt"]
             and end["evidence"] == done["evidence"] and done["evidence"], "completion mismatch")
     goal = done["codexGoal"]
-    require(goal == end["codexGoal"] and goal["available"] is True
-            and goal["status"] == goal["raw"]["status"] == "complete"
-            and goal["raw"]["threadId"] and goal["objective"] == plan["codexObjective"],
+    raw = goal["raw"]
+    require(isinstance(raw, dict), "missing native snapshot")
+    if "goal" in raw:
+        require(not {"status", "threadId", "objective"}.intersection(raw), "ambiguous native snapshot")
+        raw = raw["goal"]
+    require(isinstance(raw, dict) and goal == end["codexGoal"] and goal["available"] is True
+            and goal["status"] == raw["status"] == "complete"
+            and isinstance(raw["threadId"], str) and raw["threadId"].strip()
+            and raw.get("objective", goal["objective"]) == goal["objective"] == plan["codexObjective"],
             "missing or conflicting native goal")
-    require(plan["goals"] and len({g["id"] for g in plan["goals"]}) == len(plan["goals"]),
-            "missing or duplicate goals")
-    require(end["goalId"] in {g["id"] for g in plan["goals"]}, "unknown final goal")
+    goals = {g["id"]: g for g in plan["goals"]}
+    require(goals and len(goals) == len(plan["goals"]), "missing or duplicate goals")
+    require(end["goalId"] in goals, "unknown final goal")
+    completions = {}
+    reviews = []
     for g in plan["goals"]:
-        require(g["status"] == "complete" and any(
-            e["event"] == "goal_completed" and e["goalId"] == g["id"]
-            and e["ts"] == g["completedAt"] and e["status"] == "complete"
-            and e["evidence"] == g["evidence"] for e in events),
-            "unfinished or unverified goal")
+        require(g["status"] == "complete", "unfinished or unverified goal")
+        if "resolvesReviewBlockedGoalId" in g:
+            parent = goals.get(g["resolvesReviewBlockedGoalId"])
+            require(parent and isinstance(parent.get("reviewBlockerResolution"), dict)
+                    and parent["reviewBlockerResolution"].get("resolverGoalId") == g["id"],
+                    "unmatched review resolver")
+        evidence = g["evidence"]
+        if "reviewBlockerResolution" in g or "reviewBlockedAt" in g:
+            # OMX preserves the failed review on the parent and records the
+            # successful checkpoint on both the resolution and its resolver.
+            resolution = g.get("reviewBlockerResolution")
+            require(isinstance(resolution, dict), "missing review resolution")
+            resolver = goals.get(resolution.get("resolverGoalId"))
+            require(resolver and resolver is not g
+                    and resolver.get("resolvesReviewBlockedGoalId") == g["id"]
+                    and resolution["status"] == resolver["status"] == "complete"
+                    and resolution["resolvedAt"] == resolver["completedAt"] == g["completedAt"]
+                    and resolution["evidence"] == resolver["evidence"] and resolution["evidence"],
+                    "unverified review resolution")
+            reviews.append((g, resolver))
+            evidence = resolution["evidence"]
+        matches = [i for i, e in enumerate(events) if e["event"] == "goal_completed"
+                   and e["goalId"] == g["id"] and e["ts"] == g["completedAt"]
+                   and e["status"] == "complete" and e["evidence"] == evidence]
+        require(len(matches) == 1, "unfinished or unverified goal")
+        completions[g["id"]] = matches[0]
+    for parent, resolver in reviews:
+        first_completion = min(completions[parent["id"]], completions[resolver["id"]])
+        require(any(e["event"] == "goal_review_blocked" and e["goalId"] == parent["id"]
+                    and e["ts"] == parent["reviewBlockedAt"] and e["status"] == "review_blocked"
+                    and e["evidence"] == parent["evidence"] for e in events[:first_completion]),
+                "unverified original review")
     return hashlib.sha256(b"".join(hashlib.sha256(data[f]).digest() for f in FILES)).hexdigest()
 
 
