@@ -72,16 +72,21 @@ def check(data):
         require(key in goals and key not in completions, "unknown or already completed goal")
         if kind == "final_review_failed":
             require(key not in failures and key not in blocks, "duplicate or late review failure")
-            failures[key] = event
+            failures[key] = i
         elif kind == "goal_completed":
             completions[key] = (i, event)
         elif kind == "goal_review_blocked":
             require(key not in blocks, "duplicate review block")
-            if key in failures:
-                failure = failures.pop(key)
-                require(all(failure.get(k) == event.get(k)
-                            for k in ("ts", "status", "evidence", "codexGoal")),
-                        "conflicting review failure")
+            # The writer appends failure, resolver creation and block together.
+            require(failures.pop(key, None) == i - 2, "missing or misplaced review failure")
+            failure, added = events[i - 2:i]
+            require(all(failure.get(k) == event.get(k)
+                        for k in ("ts", "status", "evidence", "codexGoal")),
+                    "conflicting review failure")
+            require(added["event"] == "goal_added" and added.get("status") == "pending"
+                    and added.get("ts") == event["ts"] and added.get("evidence") == event["evidence"]
+                    and goals[added["goalId"]].get("resolvesReviewBlockedGoalId") == key,
+                    "unverified resolver creation")
             blocks[key] = (i, event)
     require(not failures, "unresolved final review failure")
     require(completions.keys() == goals.keys(), "unfinished or unverified goal")
@@ -121,13 +126,14 @@ def check(data):
     require("reviewBlockerResolution" not in final, "aggregate names resolved parent")
     terminal = [final["id"]]
     if "resolvesReviewBlockedGoalId" in final:
+        terminal.append(final["resolvesReviewBlockedGoalId"])
+    if "qualityGate" in end or "resolvesReviewBlockedGoalId" in final:
         gate = end.get("qualityGate")
         verification = gate.get("verification") if isinstance(gate, dict) else None
         require(isinstance(verification, dict) and verification.get("status") == "passed"
                 and isinstance(verification.get("commands"), list) and verification["commands"]
                 and isinstance(verification.get("evidence"), str) and verification["evidence"].strip(),
-                "missing or failed resolver verification")
-        terminal.append(final["resolvesReviewBlockedGoalId"])
+                "missing or failed verification")
     for offset, key in enumerate(reversed(terminal), start=2):
         index, checkpoint = completions[key]
         require(index == len(events) - offset

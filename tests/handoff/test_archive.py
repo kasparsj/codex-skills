@@ -72,6 +72,14 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mod.check(self.write_run())
 
+    def test_optional_ordinary_gate(self):
+        verification = dict(status="passed", commands=["test"], evidence="verified")
+        for event in self.events[-2:]:
+            event["qualityGate"] = dict(verification=verification)
+        self.assertEqual(len(mod.check(self.write_run())), 64)
+        with patch.dict(verification, status="failed"):
+            self.assert_archive_blocked()
+
     def test_resolved_review(self):
         fix = self.plan["goals"][0]
         fix["resolvesReviewBlockedGoalId"] = "review"
@@ -81,9 +89,11 @@ class ArchiveTests(unittest.TestCase):
         self.plan["goals"].append(parent)
         blocked = dict(event="goal_review_blocked", goalId="review", ts="blocked",
                        status="review_blocked", evidence="failed")
-        self.events.insert(1, blocked)
-        completed = dict(self.events[2], goalId="review")
-        self.events.insert(3, completed)
+        failure = dict(blocked, event="final_review_failed")
+        added = dict(event="goal_added", goalId="G1", ts="blocked", status="pending", evidence="failed")
+        completed = dict(self.events[1], goalId="review")
+        self.events[1:1] = [failure, added, blocked]
+        self.events.insert(-1, completed)
         self.assert_archive_blocked()
         verification = dict(status="passed", commands=["test"], evidence="verified")
         for event in self.events[-3:]:
@@ -97,15 +107,20 @@ class ArchiveTests(unittest.TestCase):
             (resolution, "resolvedAt", "later"), (resolution, "evidence", "failed"),
             (fix, "resolvesReviewBlockedGoalId", "other"), (fix, "status", "blocked"),
             (fix, "evidence", "different"), (blocked, "event", "goal_started"),
-            (self.events[2], "evidence", "different"), (completed, "evidence", "failed"),
+            (self.events[-3], "evidence", "different"), (completed, "evidence", "failed"),
         ]:
             with self.subTest(key=key, wrong=wrong), patch.dict(record, {key: wrong}):
                 with self.assertRaises(ValueError):
                     mod.check(self.write_run())
 
-        self.events[1:1] = [dict(blocked, event="final_review_failed"),
-                            dict(event="goal_added", goalId="G1", ts="blocked")]
-        self.assertEqual(len(mod.check(self.write_run())), 64)
+        for missing in ([failure], [added], [failure, added]):
+            with self.subTest(missing=missing), patch.object(
+                    self, "events", [e for e in self.events if e not in missing]):
+                self.assert_archive_blocked()
+        for field, value in [("goalId", "review"), ("status", "complete"),
+                             ("ts", "later"), ("evidence", "different")]:
+            with self.subTest(field=field), patch.dict(added, {field: value}):
+                self.assert_archive_blocked()
         with patch.dict(self.events[-1], goalId="review"):
             self.assert_archive_blocked()
         with patch.dict(self.events[1], evidence="different"):
@@ -115,8 +130,7 @@ class ArchiveTests(unittest.TestCase):
         self.events.pop(-2)
         self.events.remove(blocked)
         self.events.insert(-2, blocked)
-        with self.assertRaisesRegex(ValueError, "unverified original review"):
-            mod.check(self.write_run())
+        self.assert_archive_blocked()
 
     def test_duplicate_aggregate(self):
         self.events.insert(1, dict(self.events[-1], status="failed"))
