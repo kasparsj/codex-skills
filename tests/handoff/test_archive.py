@@ -84,6 +84,12 @@ class ArchiveTests(unittest.TestCase):
         self.events.insert(1, blocked)
         completed = dict(self.events[2], goalId="review")
         self.events.insert(3, completed)
+        self.assert_archive_blocked()
+        verification = dict(status="passed", commands=["test"], evidence="verified")
+        for event in self.events[-3:]:
+            event["qualityGate"] = dict(verification=verification)
+        with patch.dict(verification, status="failed"):
+            self.assert_archive_blocked()
         self.assertEqual(len(mod.check(self.write_run())), 64)
         for record, key, wrong in [
             (parent, "evidence", "passed"), (parent, "reviewBlockerResolution", None),
@@ -100,6 +106,10 @@ class ArchiveTests(unittest.TestCase):
         self.events[1:1] = [dict(blocked, event="final_review_failed"),
                             dict(event="goal_added", goalId="G1", ts="blocked")]
         self.assertEqual(len(mod.check(self.write_run())), 64)
+        with patch.dict(self.events[-1], goalId="review"):
+            self.assert_archive_blocked()
+        with patch.dict(self.events[1], evidence="different"):
+            self.assert_archive_blocked()
         self.events.insert(-1, dict(blocked, ts="end", evidence="failed again"))
         self.assert_archive_blocked()
         self.events.pop(-2)
@@ -107,6 +117,33 @@ class ArchiveTests(unittest.TestCase):
         self.events.insert(-2, blocked)
         with self.assertRaisesRegex(ValueError, "unverified original review"):
             mod.check(self.write_run())
+
+    def test_duplicate_aggregate(self):
+        self.events.insert(1, dict(self.events[-1], status="failed"))
+        self.assert_archive_blocked()
+
+    def test_unresolved_final_review(self):
+        self.events.insert(1, dict(event="final_review_failed", goalId="G1", ts="middle",
+                                   status="review_blocked", evidence="failed"))
+        self.assert_archive_blocked()
+
+    def test_wrong_aggregate_goal(self):
+        # Even identical timestamps and evidence cannot make an earlier goal final.
+        self.plan["goals"].insert(0, dict(self.plan["goals"][0], id="G0"))
+        self.events.insert(1, dict(self.events[1], goalId="G0"))
+        self.events[-1]["goalId"] = "G0"
+        self.assert_archive_blocked()
+
+    def test_missing_final_snapshot(self):
+        del self.events[-2]["codexGoal"]
+        self.assert_archive_blocked()
+
+    def test_conflicting_final_checkpoint(self):
+        final = self.events[-2]
+        for field, value in [("codexGoal", dict(final["codexGoal"], status="active")),
+                             ("qualityGate", {"status": "failed"})]:
+            with self.subTest(field=field), patch.dict(final, {field: value}):
+                self.assert_archive_blocked()
 
     def test_conflicting_completion(self):
         self.events.insert(-1, dict(self.events[1], evidence="different"))
@@ -133,13 +170,13 @@ class ArchiveTests(unittest.TestCase):
 
     def assert_archive_blocked(self):
         before = self.write_run()
-        with patch.object(mod, "binding", return_value="verified"), self.assertRaisesRegex(
-                ValueError, "active goal|unknown or already completed goal"):
+        with self.assertRaises(ValueError) as refusal:
+            mod.check(before)
+        with patch.object(mod, "binding", return_value="verified"), self.assertRaises(ValueError) as error:
             mod.archive(self.digest)
+        self.assertEqual(str(error.exception), str(refusal.exception))
         self.assertEqual(mod.snapshot(mod.RUN), before)
         self.assertEqual(list(mod.RUN.parent.iterdir()), [mod.RUN])
-        with self.assertRaises(ValueError):
-            mod.check(before)
 
     def test_sender_preflight_is_read_only(self):
         command = [sys.executable, str(script)]

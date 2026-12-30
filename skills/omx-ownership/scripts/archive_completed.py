@@ -39,7 +39,9 @@ def check(data):
             and sum(e["event"] == "plan_created" for e in events) == 1, "mixed ledger")
     done = plan["aggregateCompletion"]
     end = events[-1]
-    require(end["event"] == "aggregate_completed" and end["status"] == done["status"] == "complete"
+    require(end["event"] == "aggregate_completed"
+            and sum(e["event"] == "aggregate_completed" for e in events) == 1
+            and end["status"] == done["status"] == "complete"
             and end["ts"] == done["completedAt"] == plan["updatedAt"]
             and end["evidence"] == done["evidence"] and done["evidence"], "completion mismatch")
     goal = done["codexGoal"]
@@ -59,6 +61,7 @@ def check(data):
     require(plan.get("activeGoalId") is None, "active goal")
     completions = {}
     blocks = {}
+    failures = {}
     for i, event in enumerate(events):
         kind = event["event"]
         if not isinstance(kind, str):
@@ -67,11 +70,20 @@ def check(data):
             continue
         key = event["goalId"]
         require(key in goals and key not in completions, "unknown or already completed goal")
-        if kind == "goal_completed":
+        if kind == "final_review_failed":
+            require(key not in failures and key not in blocks, "duplicate or late review failure")
+            failures[key] = event
+        elif kind == "goal_completed":
             completions[key] = (i, event)
         elif kind == "goal_review_blocked":
             require(key not in blocks, "duplicate review block")
+            if key in failures:
+                failure = failures.pop(key)
+                require(all(failure.get(k) == event.get(k)
+                            for k in ("ts", "status", "evidence", "codexGoal")),
+                        "conflicting review failure")
             blocks[key] = (i, event)
+    require(not failures, "unresolved final review failure")
     require(completions.keys() == goals.keys(), "unfinished or unverified goal")
     for g in plan["goals"]:
         require(g["status"] == "complete", "unfinished or unverified goal")
@@ -102,6 +114,27 @@ def check(data):
         _, completed = completions[g["id"]]
         require(completed["ts"] == g["completedAt"] and completed["status"] == "complete"
                 and completed["evidence"] == evidence, "unfinished or unverified goal")
+
+    # OMX writes the resolver checkpoint, then its resolved parent (if any),
+    # then the aggregate receipt naming the resolver.
+    final = goals[end["goalId"]]
+    require("reviewBlockerResolution" not in final, "aggregate names resolved parent")
+    terminal = [final["id"]]
+    if "resolvesReviewBlockedGoalId" in final:
+        gate = end.get("qualityGate")
+        verification = gate.get("verification") if isinstance(gate, dict) else None
+        require(isinstance(verification, dict) and verification.get("status") == "passed"
+                and isinstance(verification.get("commands"), list) and verification["commands"]
+                and isinstance(verification.get("evidence"), str) and verification["evidence"].strip(),
+                "missing or failed resolver verification")
+        terminal.append(final["resolvesReviewBlockedGoalId"])
+    for offset, key in enumerate(reversed(terminal), start=2):
+        index, checkpoint = completions[key]
+        require(index == len(events) - offset
+                and checkpoint["ts"] == end["ts"] and checkpoint["evidence"] == end["evidence"]
+                and checkpoint.get("codexGoal") == goal
+                and checkpoint.get("qualityGate") == end.get("qualityGate"),
+                "aggregate does not match final checkpoint")
     return hashlib.sha256(b"".join(hashlib.sha256(data[f]).digest() for f in FILES)).hexdigest()
 
 
